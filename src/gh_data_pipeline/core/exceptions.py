@@ -1,22 +1,18 @@
-
 # src/gh_data_pipeline/core/exceptions.py
 
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import datetime
 from typing import Any
 
 
-# ---------------------------------------------------------
+# =========================================================
 # Base application exception
-# ---------------------------------------------------------
+# =========================================================
 
 class BaseExceptionError(Exception):
-    """
-    Base exception for the GitHub data pipeline.
-
-    All application-specific exceptions inherit from this class.
-    """
+    """Base exception for the GitHub data pipeline."""
 
     DEFAULT_CODE = "APPLICATION_ERROR"
 
@@ -31,7 +27,9 @@ class BaseExceptionError(Exception):
 
         self._message = message
         self._code = code or self.DEFAULT_CODE
-        self._details = dict(details) if details is not None else {}
+        self._details = (
+            deepcopy(details) if details is not None else {}
+        )
 
     @property
     def message(self) -> str:
@@ -43,10 +41,10 @@ class BaseExceptionError(Exception):
 
     @property
     def details(self) -> dict[str, Any]:
-        return self._details.copy()
+        return deepcopy(self._details)
 
     def to_dict(self) -> dict[str, Any]:
-        """Return a structured representation of the exception."""
+        """Return a defensive structured representation."""
 
         return {
             "type": type(self).__name__,
@@ -57,14 +55,48 @@ class BaseExceptionError(Exception):
 
     def __str__(self) -> str:
         return (
-            f"{self._message} "
-            f"(code={self._code}, details={self._details})"
+            f"{self.message} "
+            f"(code={self.code}, details={self.details})"
         )
 
 
-# ---------------------------------------------------------
+# =========================================================
+# Pipeline exceptions
+# =========================================================
+
+class PipelineError(BaseExceptionError):
+    """Base exception for pipeline-related failures."""
+
+    DEFAULT_CODE = "PIPELINE_ERROR"
+
+
+class ConfigurationError(PipelineError):
+    """Raised when application or pipeline configuration is invalid."""
+
+    DEFAULT_CODE = "CONFIGURATION_ERROR"
+
+
+class CollectionError(PipelineError):
+    """Raised when a data collection operation fails."""
+
+    DEFAULT_CODE = "COLLECTION_ERROR"
+
+
+class DatabaseError(PipelineError):
+    """Raised when a database operation fails."""
+
+    DEFAULT_CODE = "DATABASE_ERROR"
+
+
+class DataValidationError(PipelineError):
+    """Raised when collected data fails validation."""
+
+    DEFAULT_CODE = "DATA_VALIDATION_ERROR"
+
+
+# =========================================================
 # External API exceptions
-# ---------------------------------------------------------
+# =========================================================
 
 class ExternalAPIError(BaseExceptionError):
     """Base class for external API-related errors."""
@@ -72,11 +104,12 @@ class ExternalAPIError(BaseExceptionError):
     DEFAULT_CODE = "EXTERNAL_API_ERROR"
 
 
+# =========================================================
+# GitHub API exceptions
+# =========================================================
+
 class GitHubAPIError(ExternalAPIError):
-    """
-    Raised for GitHub API HTTP errors that are not handled
-    by a more specific exception.
-    """
+    """Raised when a GitHub API request fails."""
 
     DEFAULT_CODE = "GITHUB_API_ERROR"
 
@@ -84,108 +117,145 @@ class GitHubAPIError(ExternalAPIError):
         self,
         status_code: int,
         message: str = "GitHub API request failed",
-        **kwargs: Any,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
     ) -> None:
+
         self.status_code = status_code
 
-        details = kwargs.pop("details", None) or {}
-        details = {
-            **details,
-            "status_code": status_code,
-        }
+        error_details = deepcopy(details) if details is not None else {}
+        error_details["status_code"] = status_code
 
         super().__init__(
             message=message,
-            code=self.DEFAULT_CODE,
-            details=details,
-            **kwargs,
+            code=code or self.DEFAULT_CODE,
+            details=error_details,
         )
 
 
-# ---------------------------------------------------------
+# =========================================================
 # GitHub rate-limit exception
-# ---------------------------------------------------------
+# =========================================================
 
 class RateLimitError(GitHubAPIError):
     """Raised when GitHub API rate limits are exceeded."""
 
-    DEFAULT_CODE = "RATE_LIMIT_EXCEEDED"
+    DEFAULT_CODE = "GITHUB_RATE_LIMIT_EXCEEDED"
 
     def __init__(
         self,
-        status_code: int,
+        status_code: int = 403,
         retry_after: int | None = None,
         reset_at: datetime | None = None,
+        *,
+        is_primary: bool = False,
+        is_secondary: bool = False,
     ) -> None:
+
         self.retry_after = retry_after
         self.reset_at = reset_at
+        self.is_primary = is_primary
+        self.is_secondary = is_secondary
 
         super().__init__(
             status_code=status_code,
-            message="GitHub API rate limit exceeded.",
-        )
-
-        self._code = self.DEFAULT_CODE
-
-        self._details.update(
-            {
+            message="GitHub API rate limit exceeded",
+            code=self.DEFAULT_CODE,
+            details={
                 "retry_after": retry_after,
                 "reset_at": (
                     reset_at.isoformat()
                     if reset_at is not None
                     else None
                 ),
-            }
+                "is_primary": is_primary,
+                "is_secondary": is_secondary,
+            },
         )
 
 
-# ---------------------------------------------------------
-# Resource exceptions
-# ---------------------------------------------------------
+# =========================================================
+# GitHub resource exceptions
+# =========================================================
 
-class NotFoundError(ExternalAPIError):
-    """Raised when a requested resource is not found."""
+class NotFoundError(GitHubAPIError):
+    """Raised when a requested GitHub resource is not found."""
 
-    DEFAULT_CODE = "NOT_FOUND"
+    DEFAULT_CODE = "GITHUB_RESOURCE_NOT_FOUND"
 
     def __init__(
         self,
         resource: str | None = None,
-        **kwargs: Any,
+        *,
+        status_code: int = 404,
+        message: str | None = None,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
     ) -> None:
+
+        self.resource = resource
+
+        error_details = deepcopy(details) if details is not None else {}
+
+        if resource is not None:
+            error_details["resource"] = resource
+
         super().__init__(
-            message=f"{resource or 'Resource'} not found",
-            code=self.DEFAULT_CODE,
-            details={"resource": resource},
-            **kwargs,
+            status_code=status_code,
+            message=message or f"{resource or 'Resource'} not found",
+            code=code or self.DEFAULT_CODE,
+            details=error_details,
         )
 
 
-# ---------------------------------------------------------
-# Network exceptions
-# ---------------------------------------------------------
+# =========================================================
+# API timeout exception
+# =========================================================
 
 class APITimeoutError(ExternalAPIError):
-    """Raised when an API request times out."""
+    """Raised when an external API request times out."""
 
-    DEFAULT_CODE = "TIMEOUT"
+    DEFAULT_CODE = "API_TIMEOUT"
 
-    def __init__(self, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        message: str = "GitHub API request timed out",
+        *,
+        timeout: float | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+
+        error_details = deepcopy(details) if details is not None else {}
+
+        if timeout is not None:
+            error_details["timeout"] = timeout
+
         super().__init__(
-            message="GitHub API request timed out",
+            message=message,
             code=self.DEFAULT_CODE,
-            **kwargs,
+            details=error_details,
         )
 
 
+# =========================================================
+# Network exception
+# =========================================================
+
 class NetworkError(ExternalAPIError):
-    """Raised for network-related issues."""
+    """Raised when a network operation fails."""
 
     DEFAULT_CODE = "NETWORK_ERROR"
 
-    def __init__(self, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        message: str = "Network error while calling GitHub API",
+        *,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+
         super().__init__(
-            message="Network error while calling GitHub API",
+            message=message,
             code=self.DEFAULT_CODE,
-            **kwargs,
+            details=details,
         )

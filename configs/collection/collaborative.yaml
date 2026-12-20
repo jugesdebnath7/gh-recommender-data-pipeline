@@ -1,0 +1,29 @@
+# configs/collection/collaborative.yaml
+
+pipeline:
+  name: collaborative
+  enabled: true
+
+discovery:
+  max_seed_repositories: 100
+  max_stargazers_per_repository: 500
+  max_users: 1000
+  max_starred_repositories_per_user: 200
+
+resources:
+  users: true
+  repositories: true
+  interactions: true
+
+interactions:
+  types:
+    - star
+
+processing:
+  validate_records: true
+  normalize_records: true
+
+storage:
+  raw_payloads: true
+  canonical_records: true
+  interaction_records: true

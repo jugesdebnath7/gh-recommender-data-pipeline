@@ -1,0 +1,5 @@
+# configs/collection/ml_dl.yaml
+
+pipeline:
+  name: ml_dl
+  enabled: false

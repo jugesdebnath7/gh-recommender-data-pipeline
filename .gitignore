@@ -1,73 +1,39 @@
-# ----------------------
 # Python
-# ----------------------
 __pycache__/
 *.py[cod]
-*.pyo
-*.pyd
+*.egg-info/
+dist/
+build/
 
-# ----------------------
-# Virtual Environments
-# ----------------------
+# Virtual environments
 .venv/
 venv/
 env/
 
-# ----------------------
-# IDE / Editor
-# ----------------------
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Linting
+.ruff_cache/
+
+# IDE
 .vscode/
 .idea/
 
-# ----------------------
-# Environment Variables
-# ----------------------
-.env
-.env.*
-
-# ----------------------
-# Logs
-# ----------------------
-*.log
-
-# ----------------------
-# OS Files
-# ----------------------
+# Operating system
 .DS_Store
 Thumbs.db
 
-# ----------------------
-# Build / Packaging
-# ----------------------
-build/
-dist/
-*.egg-info/
+# Logs
+*.log
 
-# ----------------------
-# Testing
-# ----------------------
-.pytest_cache/
-.coverage
-
-# ----------------------
-# Database (if local)
-# ----------------------
-*.db
-*.sqlite3
-
-# ----------------------
-# Artifacts (Models, outputs)
-# ----------------------
-artifacts/
-*.pkl
-*.pt
-
-# ----------------------
-# Jupyter (if used)
-# ----------------------
-.ipynb_checkpoints/
-
-# ----------------------
-# Misc
-# ----------------------
-scaffold.py  
+# Generated artifacts
+artifacts/*
+!artifacts/.gitkeep

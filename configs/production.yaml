@@ -1,0 +1,13 @@
+# configs/production.yaml
+
+application:
+  debug: false
+  log_level: INFO
+
+database:
+  echo: false
+
+collection: 
+  batch_size: 100
+  incremental: true
+  resume_enabled: true

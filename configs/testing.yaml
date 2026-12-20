@@ -1,0 +1,14 @@
+# configs/testing.yaml
+
+application:
+  debug: false
+  log_level: WARNING
+
+database:
+  echo: false
+
+collection:
+  batch_size: 10
+  incremental: false
+  resume_enabled: false
+  

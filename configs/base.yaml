@@ -1,0 +1,23 @@
+# configs/base.yaml
+
+application:
+  name: gh-recommender-data-pipeline
+  
+database:
+  schema:
+    core: core
+    collaborative: collaborative
+    contextual: contextual
+    hybrid: hybrid
+    ml_dl: ml_dl
+
+github:
+  page_size: 100
+  timeout: 30
+  max_retries: 3
+
+collection: 
+  batch_size: 100
+  incremental: true
+  resume_enabled: true
+

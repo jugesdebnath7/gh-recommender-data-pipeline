@@ -1,3 +1,3 @@
-"""GitHub Data Pipeline."""
+"""GitHub Recommender Data Pipeline."""
 
 __version__ = "0.1.0"

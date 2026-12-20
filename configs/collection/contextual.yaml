@@ -1,0 +1,5 @@
+# configs/collection/contextual.yaml
+
+pipeline:
+  name: contextual
+  enabled: false

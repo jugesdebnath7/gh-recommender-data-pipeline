@@ -1,0 +1,55 @@
+[build-system] 
+requires = ["setuptools>=75.0", "wheel"] 
+build-backend = "setuptools.build_meta"
+
+[project] 
+name = "gh-recommender-data-pipeline" 
+version = "0.1.0" 
+description = "A modular GitHub data collection pipeline for recommendation systems." 
+readme = "README.md" 
+requires-python = ">=3.12, <3.13"
+
+dependencies = [ 
+    "sqlalchemy>=2.0, <3.0", 
+    "psycopg[binary]>=3.2", 
+    "alembic>=1.14", 
+    "pydantic>=2.10", 
+    "pydantic-settings>=2.7", 
+    "httpx>=0.28", 
+    "pyYAML>=6.0", 
+    "python-dotenv>=1.0", 
+    "tenacity>=9.0", 
+]
+
+[project.optional-dependencies] 
+dev = [ 
+    "pytest>=8.0", 
+    "pytest-cov>=6.0", 
+    "pytest-mock>=3.14", 
+    "ruff>=0.9", 
+]
+
+[tool.setuptools.packages.find] 
+where = ["src"]
+
+[tool.pytest.ini_options] 
+testpaths = ["tests"]
+pythonpath = ["src"] 
+addopts = "-ra --strict-markers"
+
+[tool.ruff] 
+line-length = 88 
+target-version = "py312"
+
+[tool.ruff.lint] 
+select = [ 
+    "E", 
+    "F", 
+    "I", 
+    "UP", 
+    "B", 
+]
+
+[tool.ruff.format] 
+quote-style = "double" 
+indent-style = "space"
